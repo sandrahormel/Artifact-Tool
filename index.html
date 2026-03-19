@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL ARTIFACT - Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --app-bg: #ffffff;
+            --panel-bg: #f4f4f4;
+            --main-text: #000000;
+            --ruler-bg: #eeeeee;
+            --ruler-text: #555555;
+            --btn-bg: #e0e0e0;
+            --btn-hover-bg: #cccccc;
+            --btn-text: #000000;
+            --canvas-bg: #ffffff;
+            --accent: #00ff00;
+        }
+
+        body.inverted {
+            --app-bg: #000000;
+            --panel-bg: #111111;
+            --main-text: #ffffff;
+            --ruler-bg: #1a1a1a;
+            --ruler-text: #aaaaaa;
+            --btn-bg: #222222;
+            --btn-hover-bg: #333333;
+            --btn-text: #ffffff;
+            --canvas-bg: #000000;
+            --accent: #00ff00;
+        }
+
+        * {
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--app-bg);
+            color: var(--main-text);
+            margin: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            transition: background-color 0s;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3 {
+            margin: 0 0 10px 0;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        h1 { 
+            font-size: 24px; 
+            padding-bottom: 8px; 
+            margin-bottom: 12px;
+            background: var(--main-text);
+            color: var(--panel-bg);
+            padding: 8px;
+        }
+        
+        h3 { 
+            font-size: 13px; 
+            margin-top: 15px; 
+            color: var(--main-text); 
+        }
+
+        .raster {
+            font-family: 'VT323', monospace;
+            font-size: 1.3em;
+            color: var(--accent);
+            font-weight: normal;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        @keyframes fontGlitch {
+            0%, 100% { font-family: 'VT323', monospace; opacity: 1; transform: translate(0); background: transparent; color: var(--accent); }
+            20% { font-family: 'Arial', sans-serif; opacity: 0.8; transform: translate(-2px, 2px); color: var(--main-text); }
+            40% { font-family: 'Times New Roman', serif; opacity: 0.9; transform: translate(2px, -1px); background: var(--main-text); color: var(--app-bg); }
+            60% { font-family: 'Courier New', monospace; opacity: 1; transform: translate(-1px, -2px); }
+            80% { font-family: 'VT323', monospace; opacity: 0.7; transform: translate(3px, 1px); }
+        }
+        .glitching {
+            animation: fontGlitch 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+            position: relative;
+            z-index: 100;
+        }
+
+        p.small {
+            font-size: 12px;
+            font-weight: 400;
+            margin: 0 0 10px 0;
+            color: var(--ruler-text);
+        }
+
+        .ui-btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            padding: 10px 14px;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 600;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            box-sizing: border-box;
+            width: 100%;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ui-btn:hover { background: var(--btn-hover-bg); }
+        .ui-btn.primary { background: var(--accent); color: #000000; }
+        .ui-btn.primary:hover { background: #00dd00; }
+
+        .top-left-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            padding: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--main-text);
+            color: var(--app-bg);
+        }
+        .top-left-toggle:hover { background: var(--accent); color: #000; }
+
+        .top-right-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+            align-items: stretch;
+        }
+        .top-right-controls .ui-btn { width: auto; margin-bottom: 0; padding: 12px 20px; }
+
+        .zoom-controls { display: flex; align-items: stretch; background: var(--panel-bg); }
+        .zoom-controls .ui-btn { background: transparent; padding: 12px 15px; font-size: 16px; }
+        .zoom-controls .ui-btn:hover { background: var(--btn-hover-bg); }
+        .zoom-controls span { display: flex; align-items: center; padding: 0 10px; color: var(--main-text); min-width: 60px; justify-content: center; font-size: 1.1em; }
+
+        #settingsPanel {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            width: 280px;
+            background: var(--panel-bg);
+            padding: 20px;
+            z-index: 999;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+            transition: transform 0.2s cubic-bezier(0, 0, 0, 1);
+            box-sizing: border-box;
+        }
+        #settingsPanel.hidden { transform: translateX(calc(-100% - 20px)); }
+
+        input[type="file"] { display: none; }
+        .file-upload-label { display: block; text-align: center; }
+
+        .control-group { margin-bottom: 15px; }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 15px;
+        }
+        .actions-grid .ui-btn { margin-bottom: 0; }
+
+        .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+        .color-box { width: 32px; height: 32px; cursor: pointer; box-sizing: border-box; transition: transform 0.1s; }
+        .color-box.active { transform: scale(1.15); outline: 2px solid var(--main-text) !important; outline-offset: -2px; }
+        .eraser-box { display: flex; align-items: center; justify-content: center; background-color: var(--btn-bg); color: var(--main-text); font-size: 10px; font-weight: 700; }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 8px 0; padding: 5px 0; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 8px; background: var(--accent); cursor: pointer; margin-top: -7px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: var(--main-text); }
+
+        .workspace {
+            width: 100vw;
+            height: 100vh;
+            overflow: auto;
+            padding: 100px 50px 100px 50px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        #zoomWrapper { position: relative; transition: width 0.1s, height 0.1s; }
+
+        .canvas-ruler-group {
+            display: grid;
+            grid-template-columns: 25px auto;
+            grid-template-rows: 25px auto;
+            background: var(--ruler-bg);
+            transform-origin: top left;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .ruler-corner { grid-column: 1; grid-row: 1; background: var(--accent); }
+        #rulerX { grid-column: 2; grid-row: 1; }
+        #rulerY { grid-column: 1; grid-row: 2; }
+        .canvas-wrapper { grid-column: 2; grid-row: 2; position: relative; background: var(--canvas-bg); }
+        canvas { display: block; }
+        #drawingCanvas { position: absolute; top: 0; left: 0; cursor: crosshair; pointer-events: auto; }
+
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: var(--app-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--panel-bg); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--ruler-text); }
+
+        .gallery-section {
+            min-height: 50vh;
+            padding: 80px 50px 100px 50px;
+            background: var(--app-bg);
+            border-top: 1px dashed var(--ruler-text);
+        }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 40px; margin-top: 40px; }
+        .gallery-item-wrapper { background: var(--canvas-bg); border: 2px solid var(--ruler-text); padding: 20px; position: relative; }
+        .gallery-item { width: 100%; height: auto; display: block; image-rendering: pixelated; margin-bottom: 15px; }
+        .gallery-label { font-family: 'VT323', monospace; color: var(--main-text); font-size: 1.4em; text-transform: uppercase; border-top: 1px solid var(--ruler-text); padding-top: 10px; display: flex; justify-content: space-between; }
+
+        html.lenis, html.lenis body { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+        .lenis.lenis-stopped { overflow: hidden; }
+        .lenis.lenis-scrolling iframe { pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <button id="settingsToggle" class="ui-btn top-left-toggle"><span class="raster" style="color:inherit;">+</span></button>
+    
+    <div class="top-right-controls">
+        <div class="zoom-controls">
+            <button id="zoomOut" class="ui-btn">–</button>
+            <span id="zoomLabel" class="raster">100%</span>
+            <button id="zoomIn" class="ui-btn">+</button>
+        </div>
+        <button id="invertToggle" class="ui-btn">Invert <span class="raster">◐</span></button>
+    </div>
+
+    <div id="settingsPanel">
+        <h1>Work<span class="raster">space</span></h1>
+        
+        <div class="control-group">
+            <h3 style="margin-top: 0; margin-bottom: 5px;">Ref<span class="raster">erence</span></h3>
+            <label class="ui-btn file-upload-label" style="margin-bottom: 0;">
+                Upload Image
+                <input type="file" id="imageUpload" accept="image/png, image/jpeg">
+            </label>
+        </div>
+
+        <div class="control-group">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h3 style="margin: 0;">Img <span class="raster">Dots</span></h3>
+                <span id="imageRasterLabel" class="raster" style="font-size: 1.2em;">8px</span>
+            </div>
+            <input type="range" id="imageRasterSlider" min="2" max="32" value="8" step="1">
+        </div>
+
+        <div class="control-group">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h3 style="margin: 0;">Grid <span class="raster">Size</span></h3>
+                <span id="gridSizeLabel" class="raster" style="font-size: 1.2em;">16px</span>
+            </div>
+            <input type="range" id="gridSizeSlider" min="4" max="64" value="16" step="2">
+            <div style="display: flex; gap: 8px; margin-top: 5px;">
+                <button id="btnGridLines" class="ui-btn primary" style="width: 50%; margin-bottom: 0; padding: 6px;">LINES</button>
+                <button id="btnGridDots" class="ui-btn" style="width: 50%; margin-bottom: 0; padding: 6px;">DOTS</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3 style="margin: 0 0 8px 0;">Too<span class="raster">ls</span></h3>
+            <div class="color-picker" id="colorPicker">
+                <div class="color-box active" style="background-color: #00ff00;" data-color="#00ff00"></div>
+                <div class="color-box" style="background-color: #000000;" data-color="#000000"></div>
+                <div class="color-box" style="background-color: #555555;" data-color="#555555"></div>
+                <div class="color-box" style="background-color: #aaaaaa;" data-color="#aaaaaa"></div>
+                <div class="color-box" style="background-color: #ffffff;" data-color="#ffffff"></div>
+                <div class="color-box eraser-box" data-color="erase" title="Eraser">DEL</div>
+            </div>
+        </div>
+
+        <div class="control-group actions-grid">
+            <button id="clearBtn" class="ui-btn" style="background: var(--main-text); color: var(--app-bg); grid-column: span 2;">Clear Canvas</button>
+            <button id="exportPngBtn" class="ui-btn primary">PNG</button>
+            <button id="exportSvgBtn" class="ui-btn primary">SVG</button>
+            <button id="saveGalleryBtn" class="ui-btn primary" style="grid-column: span 2;">TO GALLERY ↓</button>
+        </div>
+    </div>
+
+    <div class="workspace" id="workspace" data-lenis-prevent>
+        <div id="zoomWrapper">
+            <div class="canvas-ruler-group" id="canvasGroup">
+                <div class="ruler-corner"></div>
+                <canvas id="rulerX"></canvas>
+                <canvas id="rulerY"></canvas>
+                <div class="canvas-wrapper">
+                    <canvas id="bgCanvas" width="800" height="600"></canvas>
+                    <canvas id="drawingCanvas" width="800" height="600"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="gallery-section" id="gallerySection">
+        <h1 style="display:inline-block; margin: 0;">ART<span class="raster">IFACT</span> GALLERY</h1>
+        <p class="small" style="margin-top: 10px;">Saved pieces from your current session.</p>
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+    <script>
+        const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), direction: 'vertical', smooth: true, smoothTouch: false });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        const imageUpload = document.getElementById('imageUpload');
+        const bgCanvas = document.getElementById('bgCanvas');
+        const drawingCanvas = document.getElementById('drawingCanvas');
+        const colorPicker = document.getElementById('colorPicker');
+        const clearBtn = document.getElementById('clearBtn');
+        const exportPngBtn = document.getElementById('exportPngBtn');
+        const exportSvgBtn = document.getElementById('exportSvgBtn');
+        const saveGalleryBtn = document.getElementById('saveGalleryBtn');
+        const imageRasterSlider = document.getElementById('imageRasterSlider');
+        const imageRasterLabel = document.getElementById('imageRasterLabel');
+        const gridSizeSlider = document.getElementById('gridSizeSlider');
+        const gridSizeLabel = document.getElementById('gridSizeLabel');
+        const btnGridLines = document.getElementById('btnGridLines');
+        const btnGridDots = document.getElementById('btnGridDots');
+        const settingsToggle = document.getElementById('settingsToggle');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const invertToggle = document.getElementById('invertToggle');
+        
+        const zoomInBtn = document.getElementById('zoomIn');
+        const zoomOutBtn = document.getElementById('zoomOut');
+        const zoomLabel = document.getElementById('zoomLabel');
+        const canvasGroup = document.getElementById('canvasGroup');
+        const zoomWrapper = document.getElementById('zoomWrapper');
+        const workspace = document.getElementById('workspace');
+        const galleryGrid = document.getElementById('galleryGrid');
+        const gallerySection = document.getElementById('gallerySection');
+
+        const bgCtx = bgCanvas.getContext('2d');
+        const drawCtx = drawingCanvas.getContext('2d');
+
+        let PIXEL_SIZE = parseInt(gridSizeSlider.value);
+        let IMAGE_RASTER_SIZE = parseInt(imageRasterSlider.value);
+        let isDrawing = false;
+        let currentColor = '#00ff00'; 
+        let currentImage = null; 
+        let currentZoom = 1;
+        let artifactCount = 0;
+        let gridStyle = 'lines';
+
+        drawInitialGrid();
+        drawRulers();
+        applyZoom();
+
+        settingsToggle.addEventListener('click', () => {
+            settingsPanel.classList.toggle('hidden');
+            const icon = settingsToggle.querySelector('.raster');
+            icon.textContent = settingsPanel.classList.contains('hidden') ? '+' : '–';
+        });
+
+        invertToggle.addEventListener('click', () => {
+            document.body.classList.toggle('inverted');
+            drawRulers(); 
+            if (currentImage) generateRasterBackground(currentImage);
+            else drawInitialGrid(); 
+        });
+
+        const glitchElements = document.querySelectorAll('.raster');
+        const randomGlitchCharacters = '!<>-_\\/[]{}—=+*^?#_';
+        setInterval(() => {
+            if(Math.random() > 0.6 && glitchElements.length > 0) {
+                const el = glitchElements[Math.floor(Math.random() * glitchElements.length)];
+                el.classList.add('glitching');
+                if(!el.hasAttribute('data-text')) el.setAttribute('data-text', el.innerText);
+                const originalText = el.getAttribute('data-text');
+                if(Math.random() > 0.5) {
+                    let scrambled = '';
+                    for(let i=0; i<originalText.length; i++) scrambled += Math.random() > 0.7 ? randomGlitchCharacters[Math.floor(Math.random() * randomGlitchCharacters.length)] : originalText[i];
+                    el.innerText = scrambled;
+                }
+                setTimeout(() => { el.classList.remove('glitching'); el.innerText = originalText; }, 50 + Math.random() * 200);
+            }
+        }, 1500);
+
+        saveGalleryBtn.addEventListener('click', () => {
+            artifactCount++;
+            const dataUrl = drawingCanvas.toDataURL("image/png");
+            const wrapper = document.createElement('div');
+            wrapper.className = 'gallery-item-wrapper';
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.className = 'gallery-item';
+            const label = document.createElement('div');
+            label.className = 'gallery-label';
+            label.innerHTML = `<span>ARTIFACT_${artifactCount.toString().padStart(3, '0')}</span>`;
+            wrapper.appendChild(img);
+            wrapper.appendChild(label);
+            galleryGrid.prepend(wrapper);
+            lenis.scrollTo(gallerySection, { duration: 1.5 });
+        });
+
+        function applyZoom() {
+            canvasGroup.style.transform = `scale(${currentZoom})`;
+            zoomWrapper.style.width = `${canvasGroup.offsetWidth * currentZoom}px`;
+            zoomWrapper.style.height = `${canvasGroup.offsetHeight * currentZoom}px`;
+            zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        zoomInBtn.addEventListener('click', () => { currentZoom = Math.min(currentZoom + 0.2, 5); applyZoom(); });
+        zoomOutBtn.addEventListener('click', () => { currentZoom = Math.max(currentZoom - 0.2, 0.2); applyZoom(); });
+
+        btnGridLines.addEventListener('click', () => { gridStyle = 'lines'; btnGridLines.classList.add('primary'); btnGridDots.classList.remove('primary'); updateGridDisplay(); });
+        btnGridDots.addEventListener('click', () => { gridStyle = 'dots'; btnGridDots.classList.add('primary'); btnGridLines.classList.remove('primary'); updateGridDisplay(); });
+
+        function updateGridDisplay() { if (currentImage) generateRasterBackground(currentImage); else { drawInitialGrid(); drawRulers(); } }
+
+        workspace.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                if (e.deltaY > 0) currentZoom = Math.max(currentZoom - 0.1, 0.2);
+                else currentZoom = Math.min(currentZoom + 0.1, 5);
+                applyZoom();
+            }
+        }, { passive: false });
+
+        function getCSSVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+        function drawInitialGrid() {
+            bgCtx.fillStyle = getCSSVar('--canvas-bg');
+            bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+            drawGridOverlay(bgCanvas.width, bgCanvas.height);
+        }
+
+        function drawRulers() {
+            const width = drawingCanvas.width;
+            const height = drawingCanvas.height;
+            const rX = document.getElementById('rulerX');
+            const rY = document.getElementById('rulerY');
+            const dpr = window.devicePixelRatio || 1;
+            rX.width = width * dpr; rX.height = 25 * dpr; rX.style.width = width + 'px'; rX.style.height = '25px';
+            rY.width = 25 * dpr; rY.height = height * dpr; rY.style.width = '25px'; rY.style.height = height + 'px';
+            const ctxX = rX.getContext('2d'); const ctxY = rY.getContext('2d');
+            ctxX.scale(dpr, dpr); ctxY.scale(dpr, dpr);
+            const bgColor = getCSSVar('--ruler-bg'); const textColor = getCSSVar('--main-text');
+            ctxX.fillStyle = bgColor; ctxX.fillRect(0, 0, width, 25);
+            ctxY.fillStyle = bgColor; ctxY.fillRect(0, 0, 25, height);
+            ctxX.fillStyle = textColor; ctxY.fillStyle = textColor;
+            ctxX.font = 'bold 10px "Helvetica Neue", Helvetica, sans-serif'; ctxY.font = 'bold 10px "Helvetica Neue", Helvetica, sans-serif';
+            for(let i=0; i<=width; i+=PIXEL_SIZE) {
+                let isMajor = (i % (PIXEL_SIZE * 5) === 0);
+                let tickH = isMajor ? 8 : 4;
+                ctxX.fillRect(i, 25 - tickH, 2, tickH);
+                if(isMajor && i > 0) ctxX.fillText(i, i + 4, 12);
+            }
+            for(let i=0; i<=height; i+=PIXEL_SIZE) {
+                let isMajor = (i % (PIXEL_SIZE * 5) === 0);
+                let tickW = isMajor ? 8 : 4;
+                ctxY.fillRect(25 - tickW, i, tickW, 2);
+                if(isMajor && i > 0) {
+                    ctxY.save(); ctxY.translate(12, i + 4); ctxY.rotate(-Math.PI / 2); ctxY.fillText(i, 0, 0); ctxY.restore();
+                }
+            }
+        }
+
+        function generateRasterBackground(img) {
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            const maxW = Math.min(window.innerWidth * 0.9, 1600);
+            const maxH = 4000; 
+            let scale = Math.min(maxW / img.width, maxH / img.height);
+            if (scale > 1) scale = 1;
+            let workWidth = Math.round(img.width * scale);
+            let workHeight = Math.round(img.height * scale);
+            workWidth = Math.max(PIXEL_SIZE, Math.floor(workWidth / PIXEL_SIZE) * PIXEL_SIZE);
+            workHeight = Math.max(PIXEL_SIZE, Math.floor(workHeight / PIXEL_SIZE) * PIXEL_SIZE);
+
+            const savedDrawing = document.createElement('canvas');
+            savedDrawing.width = drawingCanvas.width; savedDrawing.height = drawingCanvas.height;
+            savedDrawing.getContext('2d').drawImage(drawingCanvas, 0, 0);
+
+            tempCanvas.width = workWidth; tempCanvas.height = workHeight;
+            bgCanvas.width = workWidth; bgCanvas.height = workHeight;
+            drawingCanvas.width = workWidth; drawingCanvas.height = workHeight;
+
+            tempCtx.drawImage(img, 0, 0, workWidth, workHeight);
+            const imageData = tempCtx.getImageData(0, 0, workWidth, workHeight);
+            const data = imageData.data;
+            const isDark = document.body.classList.contains('inverted');
+            bgCtx.fillStyle = getCSSVar('--canvas-bg');
+            bgCtx.fillRect(0, 0, workWidth, workHeight);
+
+            const rasterSize = IMAGE_RASTER_SIZE; 
+            for (let y = 0; y < workHeight; y += rasterSize) {
+                for (let x = 0; x < workWidth; x += rasterSize) {
+                    let sum = 0, count = 0;
+                    for (let ry = 0; ry < rasterSize; ry++) {
+                        for (let rx = 0; rx < rasterSize; rx++) {
+                            const px = x + rx; const py = y + ry;
+                            if (px < workWidth && py < workHeight) {
+                                const index = (py * workWidth + px) * 4;
+                                const luminance = 0.299 * data[index] + 0.587 * data[index+1] + 0.114 * data[index+2];
+                                sum += luminance; count++;
+                            }
+                        }
+                    }
+                    const avgLightness = sum / count;
+                    const normalizedLightness = avgLightness / 255;
+                    const maxRadius = rasterSize * 0.45;
+                    const factor = isDark ? normalizedLightness : (1 - normalizedLightness);
+                    const radius = factor * maxRadius;
+                    if (radius > 0.5) {
+                        bgCtx.fillStyle = isDark ? '#666666' : '#222222'; 
+                        bgCtx.beginPath(); bgCtx.arc(x + rasterSize / 2, y + rasterSize / 2, radius, 0, Math.PI * 2); bgCtx.fill();
+                    }
+                }
+            }
+            drawGridOverlay(workWidth, workHeight);
+            drawRulers();
+            applyZoom();
+            drawCtx.drawImage(savedDrawing, 0, 0);
+        }
+
+        function drawGridOverlay(width, height) {
+            if (gridStyle === 'dots') {
+                bgCtx.fillStyle = getCSSVar('--main-text');
+                bgCtx.globalAlpha = 0.15;
+                for (let x = PIXEL_SIZE; x < width; x += PIXEL_SIZE) {
+                    for (let y = PIXEL_SIZE; y < height; y += PIXEL_SIZE) { bgCtx.fillRect(x - 1, y - 1, 2, 2); }
+                }
+                bgCtx.globalAlpha = 1.0;
+            } else {
+                bgCtx.strokeStyle = getCSSVar('--main-text');
+                bgCtx.globalAlpha = 0.1; 
+                bgCtx.lineWidth = 1;
+                bgCtx.beginPath();
+                for (let x = 0; x <= width; x += PIXEL_SIZE) { bgCtx.moveTo(x + 0.5, 0); bgCtx.lineTo(x + 0.5, height); }
+                for (let y = 0; y <= height; y += PIXEL_SIZE) { bgCtx.moveTo(0, y + 0.5); bgCtx.lineTo(width, y + 0.5); }
+                bgCtx.stroke();
+                bgCtx.globalAlpha = 1.0;
+            }
+        }
+
+        imageRasterSlider.addEventListener('input', (e) => {
+            IMAGE_RASTER_SIZE = parseInt(e.target.value); imageRasterLabel.textContent = IMAGE_RASTER_SIZE + 'px';
+            if (currentImage) generateRasterBackground(currentImage);
+        });
+
+        gridSizeSlider.addEventListener('input', (e) => {
+            PIXEL_SIZE = parseInt(e.target.value); gridSizeLabel.textContent = PIXEL_SIZE + 'px';
+            if (currentImage) generateRasterBackground(currentImage); else { drawInitialGrid(); drawRulers(); }
+        });
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => { currentImage = img; generateRasterBackground(img); }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+
+        colorPicker.addEventListener('click', (e) => {
+            const target = e.target.closest('.color-box');
+            if (target) {
+                document.querySelector('.color-box.active').classList.remove('active');
+                target.classList.add('active'); currentColor = target.dataset.color;
+            }
+        });
+
+        clearBtn.addEventListener('click', () => { drawCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height); });
+
+        exportPngBtn.addEventListener('click', () => {
+            const dataUrl = drawingCanvas.toDataURL("image/png");
+            const link = document.createElement('a'); link.href = dataUrl; link.download = 'pixel-artifact.png'; link.click();
+        });
+
+        exportSvgBtn.addEventListener('click', () => {
+            const width = drawingCanvas.width; const height = drawingCanvas.height;
+            let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">\n`;
+            const imageData = drawCtx.getImageData(0, 0, width, height); const data = imageData.data;
+            for (let y = 0; y < height; y += PIXEL_SIZE) {
+                for (let x = 0; x < width; x += PIXEL_SIZE) {
+                    const index = (y * width + x) * 4; const alpha = data[index + 3];
+                    if (alpha > 0) {
+                        const r = data[index]; const g = data[index + 1]; const b = data[index + 2];
+                        svgContent += `  <rect x="${x}" y="${y}" width="${PIXEL_SIZE}" height="${PIXEL_SIZE}" fill="rgb(${r},${g},${b})" />\n`;
+                    }
+                }
+            }
+            svgContent += `</svg>`;
+            const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a'); link.href = url; link.download = 'pixel-artifact.svg'; link.click(); URL.revokeObjectURL(url);
+        });
+
+        function handleDrawing(event) {
+            if (!isDrawing) return;
+            const rect = drawingCanvas.getBoundingClientRect();
+            const scaleX = drawingCanvas.width / rect.width; const scaleY = drawingCanvas.height / rect.height;
+            const x = (event.clientX - rect.left) * scaleX; const y = (event.clientY - rect.top) * scaleY;
+            const gridX = Math.floor(x / PIXEL_SIZE) * PIXEL_SIZE; const gridY = Math.floor(y / PIXEL_SIZE) * PIXEL_SIZE;
+            if (currentColor === 'erase') drawCtx.clearRect(gridX, gridY, PIXEL_SIZE, PIXEL_SIZE);
+            else { drawCtx.fillStyle = currentColor; drawCtx.fillRect(gridX, gridY, PIXEL_SIZE, PIXEL_SIZE); }
+        }
+
+        drawingCanvas.addEventListener('mousedown', (e) => { isDrawing = true; handleDrawing(e); });
+        window.addEventListener('mouseup', () => { isDrawing = false; });
+        drawingCanvas.addEventListener('mousemove', handleDrawing);
+    </script>
+</body>
+</html>
